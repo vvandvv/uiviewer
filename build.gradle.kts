@@ -1,3 +1,4 @@
+import org.gradle.internal.impldep.com.fasterxml.jackson.core.JsonPointer.compile
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -17,6 +18,9 @@ dependencies {
     // (in a separate module for demo project and in testMain).
     // With compose.desktop.common you will also lose @Preview functionality
     implementation(compose.desktop.currentOs)
+
+    implementation(files("libs/ddmlib-26.0.0-dev.jar"))
+    implementation("com.android.tools:common:31.4.1")
 
     // Include the Test API
     testImplementation(compose.desktop.uiTestJUnit4)

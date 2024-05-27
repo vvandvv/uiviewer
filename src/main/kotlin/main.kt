@@ -41,7 +41,12 @@ fun App() {
 }
 
 fun main() = application {
-    Window(onCloseRequest = ::exitApplication) {
+    LocalLogger.init("code.log")
+//    Window(onCloseRequest = ::exitApplication) {
+    Window(onCloseRequest = {
+        LocalLogger.close()
+        exitApplication()
+    }) {
         App()
     }
 }
