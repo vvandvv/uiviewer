@@ -28,24 +28,19 @@ public class DebugBridge {
 
     private static String getAdbLocation() {
         String toolsDir = System.getProperty("com.android.uiautomator.bindir"); //$NON-NLS-1$
-        Log.d("ssp", "toolsDir " + toolsDir);
-        if (toolsDir == null) {
-            return null;
-        }
-
-        File sdk = new File(toolsDir).getParentFile();
-
-        // check if adb is present in platform-tools
-        File platformTools = new File(sdk, "platform-tools");
-        File adb = new File(platformTools, SdkConstants.FN_ADB);
-        if (adb.exists()) {
-            return adb.getAbsolutePath();
-        }
-
-        // check if adb is present in the tools directory
-        adb = new File(toolsDir, SdkConstants.FN_ADB);
-        if (adb.exists()) {
-            return adb.getAbsolutePath();
+        if (toolsDir != null) {
+            File sdk = new File(toolsDir).getParentFile();
+            // check if adb is present in platform-tools
+            File platformTools = new File(sdk, "platform-tools");
+            File adb = new File(platformTools, SdkConstants.FN_ADB);
+            if (adb.exists()) {
+                return adb.getAbsolutePath();
+            }
+            // check if adb is present in the tools directory
+            adb = new File(toolsDir, SdkConstants.FN_ADB);
+            if (adb.exists()) {
+                return adb.getAbsolutePath();
+            }
         }
 
         // check if we're in the Android source tree where adb is in $ANDROID_HOST_OUT/bin/adb
@@ -58,11 +53,20 @@ public class DebugBridge {
             }
         }
 
+        String selfDef = System.getenv("ADB_HOME");
+        if (selfDef != null) {
+            String adbLocation = selfDef + File.separator + SdkConstants.FN_ADB;
+            if (new File(adbLocation).exists()) {
+                return adbLocation;
+            }
+        }
+
         return null;
     }
 
     public static void init() {
         String adbLocation = getAdbLocation();
+        Log.d("ssp", "toolsDir " + adbLocation);
         if (adbLocation != null) {
             AndroidDebugBridge.init(false /* debugger support */);
             sDebugBridge = AndroidDebugBridge.createBridge(adbLocation, false);
