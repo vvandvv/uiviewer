@@ -10,8 +10,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.android.ddmlib.Log
+
 @Composable
 fun AppBody() {
+    Log.d("ssp", " recompose of AppBody");
     var text1 by remember { mutableStateOf("Hello, World!") }
     var text2 by remember { mutableStateOf("Hellosss World!") }
     Column(
