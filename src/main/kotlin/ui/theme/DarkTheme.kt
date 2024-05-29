@@ -11,4 +11,5 @@ class DarkTheme : Theme {
     override val uploadIcon = "drawable/dark/ic_upload.png"
     override val cloudIcon = "drawable/dark/ic_cloud.png"
     override val changeStyleIcon = "drawable/dark/ic_change_style.png"
+    override val bodyBackground = "drawable/dark/main_bg.png"
 }

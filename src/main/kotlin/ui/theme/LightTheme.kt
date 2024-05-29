@@ -11,4 +11,5 @@ class LightTheme : Theme {
     override val uploadIcon = "drawable/light/ic_upload.png"
     override val cloudIcon = "drawable/light/ic_cloud.png"
     override val changeStyleIcon = "drawable/light/ic_change_style.png"
+    override val bodyBackground = "drawable/light/main_bg.png"
 }

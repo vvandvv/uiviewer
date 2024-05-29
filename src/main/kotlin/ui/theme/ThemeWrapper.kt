@@ -22,6 +22,8 @@ class ThemeWrapper(theme: Theme = DarkTheme()) : Theme {
         get() = currentTheme.cloudIcon
     override val changeStyleIcon: String
         get() = currentTheme.changeStyleIcon
+    override val bodyBackground: String
+        get() = currentTheme.bodyBackground
     fun changeMode() {
         if (isDark) {
             currentTheme = LightTheme();

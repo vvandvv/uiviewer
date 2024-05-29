@@ -11,4 +11,5 @@ interface Theme {
     val uploadIcon: String
     val cloudIcon: String
     val changeStyleIcon: String
+    val bodyBackground: String
 }

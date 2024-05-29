@@ -1,5 +1,6 @@
 package ui.`try`
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -78,6 +79,25 @@ fun SimpleItemTrigger(change: () -> Unit) {
         Spacer(modifier = Modifier.width(20.dp))
         Button(onClick = { change() }) {
             Text("=")
+        }
+    }
+}
+
+@Composable
+fun ListComposable(myList: List<String>) {
+    Column {
+        Text("Count: ${myList.size}")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column {
+                for (item in myList) {
+                    Text("item: $item")
+                }
+            }
+            Column {
+                for (item in myList) {
+                    Text("copy item: $item")
+                }
+            }
         }
     }
 }

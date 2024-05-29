@@ -10,6 +10,7 @@ import androidx.compose.ui.window.application
 import com.android.ddmlib.Log
 import ui.theme.ThemeWrapper
 import ui.tree.TreePreview
+import ui.`try`.ListComposable
 
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
@@ -41,12 +42,15 @@ fun App() {
         },
         content = {
             Log.d("ssp", " recompose of Scaffold.content");
-            AppBody()
+            AppBody(
+                theme
+            )
             TreePreview()
             LoaderDialog(
                 flag,
                 onDismiss = { flag = false }
             )
+            ListComposable(listOf("aa", "bb", "cc"))
         }
     )
 }
