@@ -1,0 +1,13 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven {
+            url "https://maven.pkg.jetbrains.space/public/p/compose/dev"
+        }
+    }
+
+    plugins {
+        id "org.jetbrains.kotlin.jvm" version KOTLIN_VERSION
+        id "org.jetbrains.compose" version COMPOSE_VERSION
+    }
+}
