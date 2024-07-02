@@ -161,13 +161,13 @@ public class  UiAutomatorHelper {
             throw new UiAutomatorException(msg, e);
         }
 
-        // rotate the screen shot per device rotation
-        BasicTreeNode root = model.getXmlRootNode();
-        if (root instanceof RootWindowNode) {
-            for (int i = 0; i < ((RootWindowNode)root).getRotation(); i++) {
-                rawImage = rawImage.getRotated();
-            }
-        }
+        // rotate the screenshot per device rotation
+//        BasicTreeNode root = model.getXmlRootNode();
+//        if (root instanceof RootWindowNode) {
+//            for (int i = 0; i < ((RootWindowNode)root).getRotation(); i++) {
+//                rawImage = rawImage.getRotated();
+//            }
+//        }
         BufferedImage screenshot = rawImage.asBufferedImage();
         try {
             ImageIO.write(screenshot, "png", new File(screenshotFile.getAbsolutePath()));
