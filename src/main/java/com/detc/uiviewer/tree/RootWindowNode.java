@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package logic.tree;
+package com.detc.uiviewer.tree;
 
 public class RootWindowNode extends BasicTreeNode {
 

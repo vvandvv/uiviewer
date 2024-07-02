@@ -1,9 +1,8 @@
 package ui.theme
 
 import java.awt.Color
-import javax.swing.ImageIcon
 
-interface Theme {
+interface theme {
     val treeBackground: Color
     val mainBackground: Color
     val hoverBackground: Color

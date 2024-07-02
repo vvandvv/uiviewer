@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.Button
 import androidx.compose.material.Text
@@ -19,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.android.ddmlib.Log
 
 @Composable
-fun CardItem() {
+fun cardItem() {
     Log.d("ssp", " recompose of CardItem.")
 //    var quantity by mutableStateOf(1)
     var quantity by remember { mutableStateOf(1) }
@@ -37,7 +36,7 @@ fun CardItem() {
 }
 
 @Composable
-fun CardItemWrapper(
+fun cardItemWrapper(
     viewA: @Composable () -> Unit = {},
     viewB: @Composable () -> Unit = {}
 ) {
@@ -52,7 +51,7 @@ fun CardItemWrapper(
 }
 
 @Composable
-fun SimpleItemDisplay(flag: Boolean) {
+fun simpleItemDisplay(flag: Boolean) {
     Log.d("ssp", " recompose of SimpleItemDisplay.")
     Row {
         Button(onClick = {  }) {
@@ -68,7 +67,7 @@ fun SimpleItemDisplay(flag: Boolean) {
 }
 
 @Composable
-fun SimpleItemTrigger(change: () -> Unit) {
+fun simpleItemTrigger(change: () -> Unit) {
     Log.d("ssp", " recompose of SimpleItemTrigger.")
     Row {
         Button(onClick = { change() }) {
@@ -84,7 +83,7 @@ fun SimpleItemTrigger(change: () -> Unit) {
 }
 
 @Composable
-fun ListComposable(myList: List<String>) {
+fun listComposable(myList: List<String>) {
     Column {
         Text("Count: ${myList.size}")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

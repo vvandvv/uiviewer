@@ -1,4 +1,5 @@
-package ui.model;/*
+package com.detc.uiviewer;
+/*
  * Copyright (C) 2012 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,12 +15,12 @@ package ui.model;/*
  * limitations under the License.
  */
 
-import logic.tree.AttributePair;
-import logic.tree.BasicTreeNode;
-import logic.tree.BasicTreeNode.IFindNodeListener;
-import logic.tree.Rectangle;
-import logic.tree.UiHierarchyXmlLoader;
-import logic.tree.UiNode;
+import com.detc.uiviewer.tree.AttributePair;
+import com.detc.uiviewer.tree.BasicTreeNode;
+import com.detc.uiviewer.tree.BasicTreeNode.IFindNodeListener;
+import com.detc.uiviewer.ui.model.Rectangle;
+import com.detc.uiviewer.tree.UiHierarchyXmlLoader;
+import com.detc.uiviewer.tree.UiNode;
 
 import java.io.File;
 import java.util.HashSet;

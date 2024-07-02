@@ -12,7 +12,7 @@ class ExampleTest {
     @Test
     fun textChangesWhenButtonIsClicked(){
         rule.setContent {
-            App()
+            app()
         }
 
         rule.onNodeWithTag("button").assertTextEquals("Hello, World!")

@@ -19,7 +19,7 @@ dependencies {
     // With compose.desktop.common you will also lose @Preview functionality
     implementation(compose.desktop.currentOs)
 
-    implementation(files("libs/ddmlib-26.0.0-dev.jar"))
+    implementation(files("libs/ddmlib-31.1.0.jar"))
     implementation("com.android.tools:common:31.4.1")
 
     // Include the Test API

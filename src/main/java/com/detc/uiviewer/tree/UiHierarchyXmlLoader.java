@@ -14,11 +14,12 @@
  * limitations under the License.
  */
 
-package logic.tree;
+package com.detc.uiviewer.tree;
 
 import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
+import com.detc.uiviewer.ui.model.Rectangle;
 
 import java.io.File;
 import java.io.IOException;

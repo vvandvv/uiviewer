@@ -13,7 +13,7 @@ import androidx.compose.ui.window.Dialog
 import com.android.ddmlib.Log
 
 @Composable
-fun LoaderDialog(
+fun loaderDialog(
     showSelf: Boolean,
     onDismiss: () -> Unit
 ) {

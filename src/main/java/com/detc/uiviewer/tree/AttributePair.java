@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package logic.tree;
+package com.detc.uiviewer.tree;
 
 public class AttributePair {
     public String key, value;

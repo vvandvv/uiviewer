@@ -1,4 +1,4 @@
-package logic.tree;
+package com.detc.uiviewer.ui.model;
 
 public class Rectangle {
     public int x;

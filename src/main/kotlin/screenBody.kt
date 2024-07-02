@@ -1,7 +1,5 @@
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.Button
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -16,10 +14,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import com.android.ddmlib.Log
-import ui.theme.Theme
+import ui.theme.theme
 
 @Composable
-fun AppBody(theme: Theme) {
+fun appBody(theme: theme) {
     Log.d("ssp", " recompose of AppBody");
     var text1 by remember { mutableStateOf("Hello, World!") }
     var text2 by remember { mutableStateOf("Hellosss World!") }

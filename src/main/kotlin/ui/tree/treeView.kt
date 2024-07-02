@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 // 组合元素绘制，迭代的方式进行，子元素是 NodeBox 节点
 @ExperimentalAnimationApi
 @Composable
-fun Node(
+fun node(
     modifier: Modifier = Modifier,
     nodeModel: NodeModel,
     viewLevel: Int
@@ -34,7 +34,7 @@ fun Node(
     ) {
         var isChildrenShown by remember { mutableStateOf(nodeModel.expanded) }
 
-        NodeBox(
+        nodeBox(
             modifier = modifier.clickable(onClick = {
                 isChildrenShown = !isChildrenShown
                 nodeModel.expanded = !nodeModel.expanded
@@ -58,7 +58,7 @@ fun Node(
                     verticalArrangement = Arrangement.Center
                 ) {
                     nodeModel.children.forEachIndexed { index, model ->
-                        Node(nodeModel = model, viewLevel = viewLevel + 1)
+                        node(nodeModel = model, viewLevel = viewLevel + 1)
                         if (index != nodeModel.children.size - 1) {
                             Spacer(modifier = Modifier.size(4.dp)
 //                                .background(color = Color.DarkGray)
@@ -73,7 +73,7 @@ fun Node(
 
 // 子元素
 @Composable
-fun NodeBox(modifier: Modifier = Modifier, isExpanded: Boolean) {
+fun nodeBox(modifier: Modifier = Modifier, isExpanded: Boolean) {
     Box(
         modifier = modifier.size(8.dp)
             .background(color = if (isExpanded) Color.Green else Color.Blue)
@@ -84,8 +84,8 @@ fun NodeBox(modifier: Modifier = Modifier, isExpanded: Boolean) {
 @ExperimentalAnimationApi
 @Preview
 @Composable
-fun TreePreview() {
-    Node(
+fun treePreview() {
+    node(
         nodeModel = rootModel(),
         viewLevel = 0
     )

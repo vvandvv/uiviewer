@@ -8,24 +8,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import com.android.ddmlib.Log
-import ui.theme.ThemeWrapper
-import ui.tree.TreePreview
-import ui.`try`.ListComposable
+import com.detc.uiviewer.DebugBridge
+import ui.theme.themeWrapper
+import ui.tree.treePreview
+import ui.`try`.listComposable
 
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 @Preview
-fun App() {
+fun app() {
     Log.d("ssp", " recompose of App");
     var flag by mutableStateOf(false)
-    val theme by mutableStateOf(ThemeWrapper())
+    val theme by mutableStateOf(themeWrapper())
     Scaffold(
         topBar = {
             Log.d("ssp", " recompose of Scaffold.topBar");
-            AppBar(
+            appBar(
                 naviOnClick = {
                     Log.d("ssp", "naviOnClick triggered!");
-                    theme.changeMode()
+                    theme.toggleMode()
                 },
                 btn1OnClick = {
                     Log.d("ssp", "btn1OnClick triggered!");
@@ -42,15 +43,15 @@ fun App() {
         },
         content = {
             Log.d("ssp", " recompose of Scaffold.content");
-            AppBody(
+            appBody(
                 theme
             )
-            TreePreview()
-            LoaderDialog(
+            treePreview()
+            loaderDialog(
                 flag,
                 onDismiss = { flag = false }
             )
-            ListComposable(listOf("aa", "bb", "cc"))
+            listComposable(listOf("aa", "bb", "cc"))
         }
     )
 }
@@ -61,8 +62,9 @@ fun main() = application {
 //    Window(onCloseRequest = ::exitApplication) {
     Window(onCloseRequest = {
         LocalLogger.close()
+        DebugBridge.terminate()
         exitApplication()
     }, title = "speak") {
-        App()
+        app()
     }
 }
