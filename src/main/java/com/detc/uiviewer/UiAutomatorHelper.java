@@ -19,8 +19,6 @@ import com.android.ddmlib.CollectingOutputReceiver;
 import com.android.ddmlib.IDevice;
 import com.android.ddmlib.RawImage;
 import com.android.ddmlib.SyncService;
-import com.detc.uiviewer.tree.BasicTreeNode;
-import com.detc.uiviewer.tree.RootWindowNode;
 import com.detc.uiviewer.ui.progressMonitor.IProgressMonitor;
 import com.detc.uiviewer.ui.progressMonitor.NullProgressMonitor;
 
@@ -28,6 +26,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -96,6 +95,15 @@ public class  UiAutomatorHelper {
         }
     }
 
+    public static UiAutomatorResult takeSnapshot(IProgressMonitor monitor)
+            throws UiAutomatorException {
+        List<IDevice> devices = DebugBridge.getDevices();
+        if (devices.isEmpty()) {
+            return null;
+        }
+        return takeSnapshot(devices.get(0), monitor,false);
+    }
+
     //to maintain a backward compatible api, use non-compressed as default snapshot type
     public static UiAutomatorResult takeSnapshot(IDevice device, IProgressMonitor monitor)
             throws UiAutomatorException {
@@ -145,6 +153,7 @@ public class  UiAutomatorHelper {
         }
 
         UiAutomatorModel model;
+        monitor.subTask("Parsing UI hierarchy file");
         try {
             model = new UiAutomatorModel(xmlDumpFile);
         } catch (Exception e) {
@@ -168,10 +177,13 @@ public class  UiAutomatorHelper {
 //                rawImage = rawImage.getRotated();
 //            }
 //        }
+        monitor.subTask("Writing out the screenshot");
         BufferedImage screenshot = rawImage.asBufferedImage();
         try {
             ImageIO.write(screenshot, "png", new File(screenshotFile.getAbsolutePath()));
         } catch (IOException ignored) {}
+
+        monitor.subTask("Task done!");
         return new UiAutomatorResult(xmlDumpFile, model, screenshot);
     }
 

@@ -15,6 +15,7 @@ import com.android.ddmlib.Log
 @Composable
 fun loaderDialog(
     showSelf: Boolean,
+    notice: String,
     onDismiss: () -> Unit
 ) {
     Log.d("ssp", " recompose of LoaderDialog");
@@ -32,7 +33,8 @@ fun loaderDialog(
             ) {
                 Column {
                     LinearProgressIndicator()
-                    Text("加载中 ing...")
+//                    Text("加载中 ing...")
+                    Text(notice)
                 }
             }
         }
