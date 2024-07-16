@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ui.theme.theme
+import ui.theme.Theme
 
 @Composable
 fun appBar(
@@ -16,7 +16,7 @@ fun appBar(
     btn1OnClick: () -> Unit,
     btn2OnClick: () -> Unit,
     btn3OnClick: () -> Unit,
-    theme: theme
+    theme: Theme
 ) {
     TopAppBar(
         title = {

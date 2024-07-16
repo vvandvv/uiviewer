@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.awt.Color
 
-class themeWrapper(theme: theme = darkTheme()) : theme {
+class ThemeWrapper(theme: Theme = DarkTheme()) : Theme {
     private var isDark: Boolean = true
     private var currentTheme by mutableStateOf(theme)
     override val treeBackground: Color
@@ -26,10 +26,10 @@ class themeWrapper(theme: theme = darkTheme()) : theme {
         get() = currentTheme.bodyBackground
     fun toggleMode() {
         if (isDark) {
-            currentTheme = lightTheme();
+            currentTheme = LightTheme();
             isDark = false;
         } else {
-            currentTheme = darkTheme();
+            currentTheme = DarkTheme();
             isDark = true;
         }
     }

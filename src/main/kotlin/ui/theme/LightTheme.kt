@@ -2,7 +2,7 @@ package ui.theme
 
 import java.awt.Color
 
-class lightTheme : theme {
+class LightTheme : Theme {
     override val treeBackground = Color(0xBB86CC)
     override val mainBackground = Color(0x000000)
     override val hoverBackground = Color(0x000000)

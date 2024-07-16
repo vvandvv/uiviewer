@@ -2,7 +2,7 @@ package ui.theme
 
 import java.awt.Color
 
-interface theme {
+interface Theme {
     val treeBackground: Color
     val mainBackground: Color
     val hoverBackground: Color

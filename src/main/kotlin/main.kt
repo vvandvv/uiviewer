@@ -1,18 +1,21 @@
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.desktop.ui.tooling.preview.Preview
 import androidx.compose.material.Scaffold
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toPainter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
 import com.android.ddmlib.Log
 import com.detc.uiviewer.DebugBridge
 import com.detc.uiviewer.UiAutomatorHelper
-import com.detc.uiviewer.ui.progressMonitor.IProgressMonitor
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import ui.theme.themeWrapper
-import ui.tree.treePreview
-import ui.`try`.listComposable
+import ui.theme.ThemeWrapper
 import kotlin.concurrent.thread
 
 @OptIn(ExperimentalAnimationApi::class)
@@ -22,7 +25,8 @@ fun app() {
     Log.d("ssp", " recompose of App");
     var flag by mutableStateOf(false)
     var notice by mutableStateOf("...")
-    val theme by mutableStateOf(themeWrapper())
+    val theme by mutableStateOf(ThemeWrapper())
+    var backgroundPainter by mutableStateOf(painterResource("drawable/view_bg.png"))
     Scaffold(
         topBar = {
             Log.d("ssp", " recompose of Scaffold.topBar");
@@ -36,10 +40,11 @@ fun app() {
                     flag = true;
                     thread(start = true) {
                         println("running from thread(): ${Thread.currentThread()}")
-                        UiAutomatorHelper.takeSnapshot { taskName ->
+                        var result = UiAutomatorHelper.takeSnapshot { taskName ->
                             println("notice: $taskName")
                             notice = taskName
                         };
+                        backgroundPainter = result.screenshot.toPainter()
                         flag = false
                     }
                 },
@@ -55,15 +60,15 @@ fun app() {
         content = {
             Log.d("ssp", " recompose of Scaffold.content");
             appBody(
-                theme
+                theme,
+                backgroundPainter
             )
-            treePreview()
             loaderDialog(
                 flag,
                 notice,
                 onDismiss = { flag = false }
             )
-            listComposable(listOf("aa", "bb", "cc"))
+//            listComposable(listOf("aa", "bb", "cc"))
         }
     )
 }
@@ -71,8 +76,10 @@ fun app() {
 fun main() = application {
     LocalLogger.init("code.log")
     DebugBridge.init()
-//    Window(onCloseRequest = ::exitApplication) {
-    Window(onCloseRequest = {
+    val windowState = rememberWindowState(size = DpSize(1280.dp, 720.dp))
+    Window(
+        state = windowState,
+        onCloseRequest = {
         LocalLogger.close()
         DebugBridge.terminate()
         exitApplication()

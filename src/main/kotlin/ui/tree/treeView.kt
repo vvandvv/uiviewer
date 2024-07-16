@@ -98,7 +98,7 @@ fun itemView(modifier: Modifier = Modifier, isExpanded: Boolean, itemLabel: Stri
 @Composable
 fun treePreview() {
     val treeNodes = rootModel()
-    Column(modifier = Modifier.absolutePadding(top = 100.dp, left = 60.dp)) {
+    Column(modifier = Modifier.absolutePadding(top = 10.dp, left = 10.dp)) {
         for (nodeModel in treeNodes) {
             treeView(
                 nodeModel = nodeModel,
