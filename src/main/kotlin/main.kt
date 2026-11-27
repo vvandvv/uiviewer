@@ -1,10 +1,6 @@
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.desktop.ui.tooling.preview.Preview
+﻿import androidx.compose.desktop.ui.tooling.preview.Preview
 import androidx.compose.material.Scaffold
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
@@ -12,63 +8,90 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import com.android.ddmlib.Log
 import com.detc.uiviewer.DebugBridge
 import com.detc.uiviewer.UiAutomatorHelper
+import com.detc.uiviewer.UiAutomatorModel
+import com.detc.uiviewer.tree.BasicTreeNode
 import ui.theme.ThemeWrapper
+import ui.tree.NodeModel
+import ui.tree.toNodeModel
 import kotlin.concurrent.thread
 
-@OptIn(ExperimentalAnimationApi::class)
 @Composable
 @Preview
 fun app() {
-    Log.d("ssp", " recompose of App");
-    var flag by mutableStateOf(false)
-    var notice by mutableStateOf("...")
-    val theme by mutableStateOf(ThemeWrapper())
-    var backgroundPainter by mutableStateOf(painterResource("drawable/view_bg.png"))
+    var isLoading by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("...") }
+    val theme = remember { mutableStateOf(ThemeWrapper()) }
+    val defaultPainter = painterResource("drawable/view_bg.png")
+    var backgroundPainter by remember { mutableStateOf(defaultPainter) }
+    var model by remember { mutableStateOf<UiAutomatorModel?>(null) }
+    var rootNodeModels by remember { mutableStateOf<List<NodeModel>>(emptyList()) }
+    var selectedJavaNode by remember { mutableStateOf<BasicTreeNode?>(null) }
+    var hoverJavaNode by remember { mutableStateOf<BasicTreeNode?>(null) }
+
     Scaffold(
         topBar = {
-            Log.d("ssp", " recompose of Scaffold.topBar");
             appBar(
-                naviOnClick = {
-                    Log.d("ssp", "naviOnClick triggered!");
-                    theme.toggleMode()
-                },
+                naviOnClick = { theme.value.toggleMode() },
                 btn1OnClick = {
-                    Log.d("ssp", "btn1OnClick triggered!");
-                    flag = true;
+                    isLoading = true
                     thread(start = true) {
-                        println("running from thread(): ${Thread.currentThread()}")
-                        var result = UiAutomatorHelper.takeSnapshot { taskName ->
-                            println("notice: $taskName")
-                            notice = taskName
-                        };
-                        backgroundPainter = result.screenshot.toPainter()
-                        flag = false
+                        try {
+                            val result = UiAutomatorHelper.takeSnapshot { taskName ->
+                                notice = taskName
+                            }
+                            if (result != null) {
+                                backgroundPainter = result.screenshot.toPainter()
+                                model = result.model
+                                val root = result.model.xmlRootNode
+                                rootNodeModels = listOf(root.toNodeModel())
+                                selectedJavaNode = null
+                                hoverJavaNode = null
+                            }
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                            notice = "Error: ${e.message}"
+                        } finally {
+                            isLoading = false
+                        }
                     }
                 },
                 btn2OnClick = {
-                    Log.d("ssp", "btn2OnClick triggered!");
+                    model = null
+                    rootNodeModels = emptyList()
+                    selectedJavaNode = null
+                    hoverJavaNode = null
+                    backgroundPainter = defaultPainter
                 },
                 btn3OnClick = {
-                    Log.d("ssp", "btn3OnClick triggered!");
+                    // placeholder
                 },
-                theme
+                theme = theme.value
             )
         },
         content = {
-            Log.d("ssp", " recompose of Scaffold.content");
             appBody(
-                theme,
-                backgroundPainter
+                theme = theme.value,
+                backgroundPainter = backgroundPainter,
+                model = model,
+                rootNodeModels = rootNodeModels,
+                selectedJavaNode = selectedJavaNode,
+                hoverJavaNode = hoverJavaNode,
+                onNodeClick = { node ->
+                    selectedJavaNode = node
+                    model?.setSelectedNode(node)
+                },
+                onNodeHover = { hoverJavaNode = it },
+                onTreeNodeSelected = { nodeModel ->
+                    selectedJavaNode = nodeModel?.javaNode
+                }
             )
             loaderDialog(
-                flag,
-                notice,
-                onDismiss = { flag = false }
+                showSelf = isLoading,
+                notice = notice,
+                onDismiss = { isLoading = false }
             )
-//            listComposable(listOf("aa", "bb", "cc"))
         }
     )
 }
@@ -80,10 +103,12 @@ fun main() = application {
     Window(
         state = windowState,
         onCloseRequest = {
-        LocalLogger.close()
-        DebugBridge.terminate()
-        exitApplication()
-    }, title = "speak") {
+            LocalLogger.close()
+            DebugBridge.terminate()
+            exitApplication()
+        },
+        title = "UIViewer"
+    ) {
         app()
     }
 }
