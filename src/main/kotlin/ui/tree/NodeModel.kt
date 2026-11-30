@@ -1,16 +1,20 @@
 ﻿package ui.tree
 
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import com.detc.uiviewer.tree.BasicTreeNode
 import com.detc.uiviewer.tree.UiNode
 
-data class NodeModel(
+class NodeModel(
     val displayName: String,
     val bounds: RectModel?,
     val attributes: List<Pair<String, String>>,
+    val javaNode: BasicTreeNode,
     val children: MutableList<NodeModel> = mutableListOf(),
-    var expanded: Boolean = false,
-    val javaNode: BasicTreeNode
-)
+    expanded: Boolean = false,
+) {
+    var expanded: MutableState<Boolean> = mutableStateOf(expanded)
+}
 
 data class RectModel(val x: Int, val y: Int, val width: Int, val height: Int) {
     val left: Int get() = x

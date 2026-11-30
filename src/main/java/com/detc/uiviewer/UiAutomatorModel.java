@@ -150,6 +150,10 @@ public class UiAutomatorModel {
         return mShowNafNodes;
     }
 
+    public List<BasicTreeNode> getAllNodes() {
+        return mNodelist;
+    }
+
     public List<BasicTreeNode> searchNode(String tofind) {
         List<BasicTreeNode> result = new LinkedList<BasicTreeNode>();
         for (BasicTreeNode node : mNodelist) {

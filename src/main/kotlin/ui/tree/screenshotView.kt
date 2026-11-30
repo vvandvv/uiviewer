@@ -44,8 +44,9 @@ fun ScreenshotView(
     model: UiAutomatorModel?,
     selectedNode: BasicTreeNode?,
     hoverNode: BasicTreeNode?,
-    onNodeClick: (BasicTreeNode) -> Unit,
+    onNodeClick: (BasicTreeNode, Int, Int) -> Unit,
     onNodeHover: (BasicTreeNode?) -> Unit,
+    onRightClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -65,34 +66,36 @@ fun ScreenshotView(
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(model) {
+                .pointerInput(model, originalWidth, originalHeight) {
+                    var lastHover: BasicTreeNode? = null
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent()
-                            val position = event.changes.firstOrNull()?.position ?: continue
+                            val action = event.changes.firstOrNull() ?: continue
+
+                            if (event.type == androidx.compose.ui.input.pointer.PointerEventType.Exit) {
+                                if (lastHover != null) {
+                                    lastHover = null
+                                    onNodeHover(null)
+                                }
+                                continue
+                            }
 
                             val (scale, offsetX, offsetY) = computeScaleAndOffset(
                                 size.width.toFloat(), size.height.toFloat(),
                                 originalWidth.toFloat(), originalHeight.toFloat()
                             )
 
-                            val origX = ((position.x - offsetX) / scale).toInt()
-                            val origY = ((position.y - offsetY) / scale).toInt()
+                            val origX = ((action.position.x - offsetX) / scale).toInt().coerceIn(0, originalWidth)
+                            val origY = ((action.position.y - offsetY) / scale).toInt().coerceIn(0, originalHeight)
 
-                            if (origX < 0 || origY < 0 || origX > originalWidth || origY > originalHeight) {
-                                onNodeHover(null)
-                                continue
-                            }
-
-                            val action = event.changes.first()
                             val found = model?.updateSelectionForCoordinates(origX, origY)
-                            if (found != null) {
+                            if (found !== lastHover) {
+                                lastHover = found
                                 onNodeHover(found)
-                                if (action.pressed && !action.previousPressed) {
-                                    onNodeClick(found)
-                                }
-                            } else if (!action.pressed) {
-                                onNodeHover(null)
+                            }
+                            if (found != null && action.pressed && !action.previousPressed) {
+                                onNodeClick(found, origX, origY)
                             }
                         }
                     }
@@ -125,7 +128,7 @@ fun ScreenshotView(
             if (sel != null) {
                 drawExtendLines(sel, selExtendColor, extendDash, size)
                 drawSelectedFrame(sel, selFrameColor)
-                drawOwnSizeLabels(sel, textMeasurer)
+                drawOwnSizeLabels(sel, textMeasurer, size)
 
                 if (hov != null && !same) {
                     drawMeasureLines(sel, hov, measureColor, measureDash, textMeasurer, size)
@@ -136,13 +139,13 @@ fun ScreenshotView(
 }
 
 private fun BasicTreeNode.toBounds(scale: Float, ox: Float, oy: Float): Bounds? {
-    if (width <= 0 && height <= 0) return null
-    return Bounds(
-        l = ox + x * scale,
-        t = oy + y * scale,
-        r = ox + (x + width) * scale,
-        b = oy + (y + height) * scale
-    )
+    if (width <= 0 || height <= 0) return null
+    val l = ox + x * scale
+    val t = oy + y * scale
+    val r = ox + (x + width) * scale
+    val b = oy + (y + height) * scale
+    if (r - l < 1f || b - t < 1f) return null
+    return Bounds(l, t, r, b)
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawExtendLines(
@@ -169,7 +172,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHoverFrame(b: B
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOwnSizeLabels(
-    b: Bounds, textMeasurer: androidx.compose.ui.text.TextMeasurer
+    b: Bounds, textMeasurer: androidx.compose.ui.text.TextMeasurer, canvasSize: Size
 ) {
     val textStyle = TextStyle(color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     val padX = 4f
@@ -177,69 +180,44 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOwnSizeLabels(
 
     val wStr = b.w.toInt().toString()
     val wTm = textMeasurer.measure(text = wStr, style = textStyle)
-    val wLabelW = wTm.size.width.toFloat() + padX * 2
-    val wLabelH = wTm.size.height.toFloat() + padY * 2
+    val wLabelW = (wTm.size.width + padX * 2).toFloat().coerceAtLeast(1f)
+    val wLabelH = (wTm.size.height + padY * 2).toFloat().coerceAtLeast(1f)
+    var wLeft = b.cx - wLabelW / 2f
+    var wTop = b.t - wLabelH - 3f
+    if (wTop < 0f) wTop = b.t + 3f
+    wLeft = wLeft.coerceIn(0f, (canvasSize.width - wLabelW).coerceAtLeast(0f))
+    if (wTop + wLabelH > canvasSize.height) wTop = (canvasSize.height - wLabelH).coerceAtLeast(0f)
     drawRoundRect(
         color = Color(0xFF4CAF50),
-        topLeft = Offset(b.cx - wLabelW / 2f, b.t - wLabelH - 3f),
+        topLeft = Offset(wLeft, wTop),
         size = Size(wLabelW, wLabelH),
         cornerRadius = CornerRadius(2f, 2f)
     )
     drawText(
         textMeasurer = textMeasurer, text = wStr, style = textStyle,
-        topLeft = Offset(b.cx - wLabelW / 2f + padX, b.t - wLabelH - 3f + padY)
+        topLeft = Offset(wLeft + padX, wTop + padY)
     )
 
     val hStr = b.h.toInt().toString()
     val hTm = textMeasurer.measure(text = hStr, style = textStyle)
-    val hLabelW = hTm.size.width.toFloat() + padX * 2
-    val hLabelH = hTm.size.height.toFloat() + padY * 2
-    val hLabelLeft = if (b.l - hLabelW - 3f >= 0f) b.l - hLabelW - 3f else b.r + 3f
+    val hLabelW = (hTm.size.width + padX * 2).toFloat().coerceAtLeast(1f)
+    val hLabelH = (hTm.size.height + padY * 2).toFloat().coerceAtLeast(1f)
+    var hLabelLeft = if (b.l - hLabelW - 3f >= 0f) b.l - hLabelW - 3f else b.r + 3f
+    var hLabelTop = b.cy - hLabelH / 2f
+    hLabelLeft = hLabelLeft.coerceIn(0f, (canvasSize.width - hLabelW).coerceAtLeast(0f))
+    hLabelTop = hLabelTop.coerceIn(0f, (canvasSize.height - hLabelH).coerceAtLeast(0f))
     drawRoundRect(
         color = Color(0xFF4CAF50),
-        topLeft = Offset(hLabelLeft, b.cy - hLabelH / 2f),
+        topLeft = Offset(hLabelLeft, hLabelTop),
         size = Size(hLabelW, hLabelH),
         cornerRadius = CornerRadius(2f, 2f)
     )
     drawText(
         textMeasurer = textMeasurer, text = hStr, style = textStyle,
-        topLeft = Offset(hLabelLeft + padX, b.cy - hLabelH / 2f + padY)
+        topLeft = Offset(hLabelLeft + padX, hLabelTop + padY)
     )
 }
 
-/**
- * 从 dist_draw.md 提炼的规则:
- *
- *  === X 方向 (水平距离线) ===
- *
- *  1. hov 严格在 sel 右边 (hov.l > sel.r):
- *     画 sel右边 → hov左边, 锚定 Y = sel.cy
- *
- *  2. hov 严格在 sel 左边 (hov.r < sel.l):
- *     画 sel左边 → hov右边, 锚定 Y = sel.cy
- *
- *  3. 边缘紧贴 (hov.l == sel.r 或 hov.r == sel.l):
- *     不画 (距离=0)
- *
- *  4. X 有交集 (交叉 / 互相包含 / 完全包含):
- *     - sel.l != hov.l → 画 sel左边 → hov左边, 锚定 Y = sel.cy
- *     - sel.r != hov.r → 画 sel右边 → hov右边, 锚定 Y = sel.cy
- *
- *  === Y 方向 (垂直距离线, 完全对称) ===
- *
- *  1. hov 严格在 sel 下方 (hov.t > sel.b):
- *     画 sel下边 → hov上边, 锚定 X = sel.cx
- *
- *  2. hov 严格在 sel 上方 (hov.b < sel.t):
- *     画 sel上边 → hov下边, 锚定 X = sel.cx
- *
- *  3. 边缘紧贴 (hov.t == sel.b 或 hov.b == sel.t):
- *     不画 (距离=0)
- *
- *  4. Y 有交集 (交叉 / 互相包含 / 完全包含):
- *     - sel.t != hov.t → 画 sel上边 → hov上边, 锚定 X = sel.cx
- *     - sel.b != hov.b → 画 sel下边 → hov下边, 锚定 X = sel.cx
- */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMeasureLines(
     sel: Bounds, hov: Bounds,
     color: Color, dash: PathEffect,
@@ -253,7 +231,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMeasureLines(
     val midY = sel.cy
     val midX = sel.cx
 
-    // ========== X 方向 ==========
     val xSeparatedRight = hov.l > sel.r
     val xSeparatedLeft  = hov.r < sel.l
     val xTouching       = hov.l == sel.r || hov.r == sel.l
@@ -283,7 +260,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMeasureLines(
         }
     }
 
-    // ========== Y 方向 ==========
     val ySeparatedBottom = hov.t > sel.b
     val ySeparatedTop    = hov.b < sel.t
     val yTouching        = hov.t == sel.b || hov.b == sel.t

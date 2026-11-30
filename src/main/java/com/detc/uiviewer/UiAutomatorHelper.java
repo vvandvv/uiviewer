@@ -33,10 +33,13 @@ import java.util.concurrent.TimeUnit;
 public class  UiAutomatorHelper {
     public static final int UI_AUTOMATOR_MIN_API_LEVEL = 16;
 
-    private static final String UI_AUTOMATOR = "/system/bin/uiautomator";    //$NON-NLS-1$
-    private static final String UI_AUTOMATOR_DUMP_COMMAND = "dump";          //$NON-NLS-1$
-    private static final String UI_DUMP_DEVICE_PATH = "/data/local/tmp/ui_dump.xml";  //$NON-NLS-1$
+    private static final String UI_AUTOMATOR = "/system/bin/uiautomator";
+    private static final String UI_AUTOMATOR_DUMP_COMMAND = "dump";
+    private static final String UI_DUMP_DEVICE_PATH = "/data/local/tmp/ui_dump.xml";
     private static final int XML_CAPTURE_TIMEOUT_SEC = 40;
+    private static final int FILE_WAIT_TIMEOUT_SEC = 10;
+    private static final int FILE_WAIT_INTERVAL_MS = 200;
+    private static final int PULL_RETRY_COUNT = 3;
 
     private static boolean supportsUiAutomator(IDevice device) {
         String apiLevelString = device.getProperty(IDevice.PROP_BUILD_API_LEVEL);
@@ -46,8 +49,56 @@ public class  UiAutomatorHelper {
         } catch (NumberFormatException e) {
             apiLevel = UI_AUTOMATOR_MIN_API_LEVEL;
         }
-
         return apiLevel >= UI_AUTOMATOR_MIN_API_LEVEL;
+    }
+
+    private static String runShell(IDevice device, String cmd, int timeoutSec) throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        CollectingOutputReceiver receiver = new CollectingOutputReceiver(latch);
+        device.executeShellCommand(cmd, receiver, timeoutSec * 1000);
+        latch.await(timeoutSec, TimeUnit.SECONDS);
+        return receiver.getOutput();
+    }
+
+    private static boolean waitForRemoteFile(IDevice device, String path) {
+        long deadline = System.currentTimeMillis() + FILE_WAIT_TIMEOUT_SEC * 1000L;
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                String out = runShell(device, "[ -f " + path + " ] && echo EXISTS || echo MISSING", 2);
+                if (out.trim().contains("EXISTS")) {
+                    String sizeOut = runShell(device, "stat -c %s " + path, 2).trim();
+                    try {
+                        long size = Long.parseLong(sizeOut);
+                        if (size > 0) return true;
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            } catch (Exception ignored) {}
+            try { Thread.sleep(FILE_WAIT_INTERVAL_MS); } catch (InterruptedException ignored) {}
+        }
+        return false;
+    }
+
+    private static boolean tryPullFile(IDevice device, String remote, String local) {
+        for (int attempt = 0; attempt < PULL_RETRY_COUNT; attempt++) {
+            try {
+                SyncService sync = device.getSyncService();
+                sync.pullFile(remote, local, SyncService.getNullProgressMonitor());
+                File f = new File(local);
+                if (f.exists() && f.length() > 0) return true;
+            } catch (Exception ignored) {}
+            if (attempt < PULL_RETRY_COUNT - 1) {
+                try { Thread.sleep(500); } catch (InterruptedException ignored) {}
+            }
+        }
+        return false;
+    }
+
+    private static void killStaleUiAutomator(IDevice device) {
+        try {
+            runShell(device, "pkill -9 uiautomator 2>/dev/null; killall uiautomator 2>/dev/null; pkill -9 uiat 2>/dev/null", 3);
+        } catch (Exception ignored) {}
+        try { Thread.sleep(400); } catch (InterruptedException ignored) {}
     }
 
     private static void getUiHierarchyFile(IDevice device, File dst,
@@ -56,42 +107,49 @@ public class  UiAutomatorHelper {
             monitor = new NullProgressMonitor();
         }
 
-        monitor.subTask("Deleting old UI XML snapshot ...");
-        String command = "rm " + UI_DUMP_DEVICE_PATH;
-
+        monitor.subTask("Preparing device...");
+        killStaleUiAutomator(device);
         try {
-            CountDownLatch commandCompleteLatch = new CountDownLatch(1);
-            device.executeShellCommand(command,
-                    new CollectingOutputReceiver(commandCompleteLatch));
-            commandCompleteLatch.await(5, TimeUnit.SECONDS);
-        } catch (Exception e1) {
-            // ignore exceptions while deleting stale files
-        }
+            runShell(device, "rm -f " + UI_DUMP_DEVICE_PATH, 3);
+        } catch (Exception ignored) {}
 
         monitor.subTask("Taking UI XML snapshot...");
-        if (compressed){
-            command = String.format("%s %s --compressed %s", UI_AUTOMATOR,
-                    UI_AUTOMATOR_DUMP_COMMAND,
-                    UI_DUMP_DEVICE_PATH);
+        String dumpCmd;
+        if (compressed) {
+            dumpCmd = String.format("%s %s --compressed %s", UI_AUTOMATOR,
+                    UI_AUTOMATOR_DUMP_COMMAND, UI_DUMP_DEVICE_PATH);
         } else {
-            command = String.format("%s %s %s", UI_AUTOMATOR,
-                    UI_AUTOMATOR_DUMP_COMMAND,
-                    UI_DUMP_DEVICE_PATH);
+            dumpCmd = String.format("%s %s %s", UI_AUTOMATOR,
+                    UI_AUTOMATOR_DUMP_COMMAND, UI_DUMP_DEVICE_PATH);
         }
-        CountDownLatch commandCompleteLatch = new CountDownLatch(1);
+
+        String dumpOutput;
+        try {
+            dumpOutput = runShell(device, dumpCmd, XML_CAPTURE_TIMEOUT_SEC);
+        } catch (Exception e) {
+            throw new RuntimeException("uiautomator dump command failed: " + e.getMessage(), e);
+        }
+
+        if (dumpOutput.contains("dumped")) {
+            // success — proceed
+        } else if (dumpOutput.contains("ERROR")) {
+            throw new RuntimeException("UI is busy, cannot dump");
+        } else {
+            throw new RuntimeException("uiautomator dump failed: " + dumpOutput.trim());
+        }
 
         try {
-            device.executeShellCommand(
-                    command,
-                    new CollectingOutputReceiver(commandCompleteLatch),
-                    XML_CAPTURE_TIMEOUT_SEC * 1000);
-            commandCompleteLatch.await(XML_CAPTURE_TIMEOUT_SEC, TimeUnit.SECONDS);
+            runShell(device, "sync", 3);
+        } catch (Exception ignored) {}
 
-            monitor.subTask("Pull UI XML snapshot from device...");
-            device.getSyncService().pullFile(UI_DUMP_DEVICE_PATH,
-                    dst.getAbsolutePath(), SyncService.getNullProgressMonitor());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        if (!waitForRemoteFile(device, UI_DUMP_DEVICE_PATH)) {
+            throw new RuntimeException("dump finished but file not ready on device (path="
+                    + UI_DUMP_DEVICE_PATH + ", dump output=" + dumpOutput.trim() + ")");
+        }
+
+        monitor.subTask("Pull UI XML snapshot from device...");
+        if (!tryPullFile(device, UI_DUMP_DEVICE_PATH, dst.getAbsolutePath())) {
+            throw new RuntimeException("Failed to pull XML after " + PULL_RETRY_COUNT + " retries");
         }
     }
 
@@ -101,13 +159,12 @@ public class  UiAutomatorHelper {
         if (devices.isEmpty()) {
             return null;
         }
-        return takeSnapshot(devices.get(0), monitor,false);
+        return takeSnapshot(devices.get(0), monitor, false);
     }
 
-    //to maintain a backward compatible api, use non-compressed as default snapshot type
     public static UiAutomatorResult takeSnapshot(IDevice device, IProgressMonitor monitor)
             throws UiAutomatorException {
-        return takeSnapshot(device, monitor,false);
+        return takeSnapshot(device, monitor, false);
     }
 
     public static UiAutomatorResult takeSnapshot(IDevice device, IProgressMonitor monitor,
@@ -146,7 +203,7 @@ public class  UiAutomatorHelper {
 
         monitor.subTask("Obtaining UI hierarchy");
         try {
-            UiAutomatorHelper.getUiHierarchyFile(device, xmlDumpFile, monitor, compressed);
+            getUiHierarchyFile(device, xmlDumpFile, monitor, compressed);
         } catch (Exception e) {
             String msg = "Error while obtaining UI hierarchy XML file: " + e.getMessage();
             throw new UiAutomatorException(msg, e);
@@ -170,17 +227,10 @@ public class  UiAutomatorHelper {
             throw new UiAutomatorException(msg, e);
         }
 
-        // rotate the screenshot per device rotation
-//        BasicTreeNode root = model.getXmlRootNode();
-//        if (root instanceof RootWindowNode) {
-//            for (int i = 0; i < ((RootWindowNode)root).getRotation(); i++) {
-//                rawImage = rawImage.getRotated();
-//            }
-//        }
         monitor.subTask("Writing out the screenshot");
         BufferedImage screenshot = rawImage.asBufferedImage();
         try {
-            ImageIO.write(screenshot, "png", new File(screenshotFile.getAbsolutePath()));
+            ImageIO.write(screenshot, "png", screenshotFile);
         } catch (IOException ignored) {}
 
         monitor.subTask("Task done!");

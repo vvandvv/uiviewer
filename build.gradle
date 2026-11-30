@@ -27,6 +27,7 @@ dependencies {
     testImplementation(compose.desktop.uiTestJUnit4)
 }
 
+
 compose.desktop {
     application {
         mainClass = "MainKt"
